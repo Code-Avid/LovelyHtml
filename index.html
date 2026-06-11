@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>یک سوال مهم...</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
@@ -17,44 +17,56 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             overflow: hidden;
             user-select: none;
+            -webkit-user-select: none;
         }
         .container {
             text-align: center;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 40px 30px;
+            background: rgba(255, 255, 255, 0.93);
+            padding: 35px 25px;
             border-radius: 24px;
             box-shadow: 0 10px 30px rgba(255, 75, 110, 0.2);
             backdrop-filter: blur(10px);
-            max-width: 85%;
-            width: 340px;
+            -webkit-backdrop-filter: blur(10px);
+            width: 85%;
+            max-width: 320px;
             border: 2px solid #ffc2d1;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        .heart {
+            font-size: 55px;
+            color: #ff477e;
+            animation: heartbeat 1.2s infinite;
+            margin-bottom: 15px;
         }
         h1 {
             color: #ff477e;
-            font-size: 24px;
-            margin-bottom: 35px;
+            font-size: 22px;
+            margin: 0 0 30px 0;
             line-height: 1.6;
         }
         .buttons-wrapper {
             display: flex;
-            justify-content: space-around;
+            justify-content: center;
             align-items: center;
-            height: 60px;
+            gap: 20px; /* ایجاد فاصله استاندارد و ردیف بین دو دکمه در ابتدا */
+            min-height: 50px;
             position: relative;
         }
         .btn {
-            padding: 12px 35px;
-            font-size: 18px;
+            padding: 12px 30px;
+            font-size: 16px;
             border: none;
             border-radius: 50px;
             cursor: pointer;
             font-weight: bold;
             transition: transform 0.1s ease, background-color 0.3s;
+            white-space: nowrap;
         }
         #yesBtn {
             background-color: #ff477e;
             color: white;
-            box-shadow: 0 5px 15px rgba(255, 75, 110, 0.4);
+            box-shadow: 0 5px 15px rgba(255, 75, 110, 0.3);
         }
         #yesBtn:active {
             transform: scale(0.9);
@@ -62,25 +74,20 @@
         #noBtn {
             background-color: #fb6f92;
             color: white;
-            position: absolute;
-            left: 25px;
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* در ابتدا پوزیشن معمولی دارد تا چسبیده نباشد */
+            position: static; 
+            z-index: 999;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.2);
         }
         .success-box {
             display: none;
             animation: popIn 0.6s ease-in-out forwards;
         }
-        .heart {
-            font-size: 60px;
-            color: #ff477e;
-            animation: heartbeat 1.2s infinite;
-            margin-bottom: 15px;
-        }
         @keyframes heartbeat {
             0% { transform: scale(1); }
-            20% { transform: scale(1.15); }
-            40% { transform: scale(1.05); }
-            60% { transform: scale(1.2); }
+            20% { transform: scale(1.12); }
+            40% { transform: scale(1.02); }
+            60% { transform: scale(1.15); }
             80% { transform: scale(1); }
             100% { transform: scale(1); }
         }
@@ -98,7 +105,7 @@
             <h1>آیا با من قرار می‌ذاری؟</h1>
             <div class="buttons-wrapper">
                 <button class="btn" id="yesBtn" onclick="acceptDate()">آره! 😍</button>
-                <button class="btn" id="noBtn" onmouseover="escape()" onclick="escape()" ontouchstart="escape()">نه 😢</button>
+                <button class="btn" id="noBtn" onmouseover="escape()" ontouchstart="escape(event)" onclick="escape()">نه 😢</button>
             </div>
         </div>
 
@@ -109,34 +116,46 @@
     </div>
 
     <script>
-        // معرفی وب‌اپ به تلگرام و تمام‌صفحه کردن آن
+        // معرفی وب‌اپ به تلگرام
         window.Telegram.WebApp.ready();
         window.Telegram.WebApp.expand();
 
-        function escape() {
+        function escape(event) {
+            // جلوگیری از رفتار پیش‌فرض در موبایل برای عملکرد بهتر لمس
+            if(event) {
+                event.preventDefault();
+            }
+
             const noBtn = document.getElementById('noBtn');
             
-            // محاسبه فضای مجاز برای فرار دکمه در کل پنجره مرورگر
-            const padding = 30;
+            // تغییر پوزیشن به fixed در اولین تلاش برای فرار
+            noBtn.style.position = 'fixed';
+            
+            // حاشیه امن از لبه‌های صفحه گوشی (پیکسل)
+            const padding = 45; 
+            
+            // محاسبه دقیق سقف فضای مجاز حرکت دکمه
             const maxX = window.innerWidth - noBtn.offsetWidth - padding;
             const maxY = window.innerHeight - noBtn.offsetHeight - padding;
             
-            // تولید موقعیت تصادفی جدید
-            const randomX = Math.max(padding, Math.floor(Math.random() * maxX));
-            const randomY = Math.max(padding, Math.floor(Math.random() * maxY));
+            // تولید موقعیت تصادفی دقیق در محدوده مجاز صفحه
+            let randomX = Math.floor(Math.random() * (maxX - padding)) + padding;
+            let randomY = Math.floor(Math.random() * (maxY - padding)) + padding;
             
-            // تغییر پوزیشن دکمه به حالت fixed و انتقال به نقطه تصادفی جدید
-            noBtn.style.position = 'fixed';
+            // محدود کردن نهایی مچ شده با ابعاد اسکرین
+            randomX = Math.max(padding, Math.min(randomX, maxX));
+            randomY = Math.max(padding, Math.min(randomY, maxY));
+            
+            // اعمال مختصات جدید دکمه
             noBtn.style.left = randomX + 'px';
             noBtn.style.top = randomY + 'px';
         }
 
         function acceptDate() {
-            // پنهان کردن سوال و نمایش پیام دیت
             document.getElementById('questionArea').style.display = 'none';
             document.getElementById('successArea').style.display = 'block';
             
-            // هپتیک فیدبک تلگرام (لرزش خفیف گوشی در صورت حمایت دستگاه)
+            // فیدبک لرزش گوشی موبایل در تلگرام
             if (window.Telegram.WebApp.HapticFeedback) {
                 window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
             }
